@@ -58,7 +58,7 @@ nav div{display:flex;gap:26px;max-width:1180px;margin:auto}nav a{flex:none;paddi
 .key button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .apps{columns:2;column-gap:64px}.apps>div{break-inside:avoid;padding:0 0 26px}.apps b{display:block;font-size:21px;margin-bottom:8px}
 .apps ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}.apps li{padding:4px 12px;border-radius:4px;transition:opacity .3s}
-.apps .b{background:var(--lamp);color:#15323f}.apps .e{background:var(--wood);color:#fff}.apps .dim{opacity:.2}
+.apps .b{background:var(--lamp);color:#15323f}.apps .e{background:var(--wood);color:#fff}
 /* saudi */
 .sky{background:var(--sky)}.split{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:clamp(30px,6vw,90px);align-items:start}.split .art{max-width:290px}
 .grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr)}.grid>*{padding:13px 14px 13px 0;border-top:1.5px solid light-dark(#a9cbd0,#2f5868)}.grid .h{border:0;font-weight:700;font-size:21px}
@@ -94,6 +94,11 @@ footer{background:#143b4f;color:#fff;padding:52px max(5vw,18px) 34px}footer p{ma
 .grid{grid-template-columns:1fr 1fr}.grid .need{grid-column:1/-1;padding-bottom:0}.grid .need~.st{border:0;padding-top:6px}.grid .h.need{display:none}
 .vt{gap:0 6px}.vt .c span{position:absolute;clip-path:inset(50%)}.vt .n0{font-size:17px}.ch button{padding:10px 12px;font-size:16.5px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+/* app filter */
+.key{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}.key button{display:flex;align-items:center;gap:12px;min-height:60px;border-radius:6px;text-align:start;font-size:19px}
+.key i{width:22px;height:22px;border-radius:3px;flex:none;background:linear-gradient(90deg,var(--lamp) 50%,var(--wood) 50%)}.key i.b{background:var(--lamp)}.key i.e{background:var(--wood)}.key strong{margin-inline-start:auto;font:700 25px/1 Marhey}
+#kt{font-size:20px;min-height:60px;margin-bottom:24px}.r+.r{margin-top:12px}.r small{display:block;margin-bottom:4px}
+@media(max-width:720px){.key{grid-template-columns:minmax(0,1fr)}.key button{min-height:52px}#kt{min-height:90px}}
 </style>
 </head>
 <body>
@@ -118,8 +123,9 @@ footer{background:#143b4f;color:#fff;padding:52px max(5vw,18px) 34px}footer p{ma
 
 <section id="apps"><div class="in"><div class="hd">
   <h2>What each edition includes</h2>
-  <p>Yellow apps are in both editions. Green ones are only in Enterprise. The list follows Odoo’s own comparison page.</p></div><div class="bd">
-  <div class="key" id="key" role="group" aria-label="Highlight apps"><button data-f="">Show all</button><button data-f="b">In both editions</button><button data-f="e">Only in Enterprise</button></div>
+  <p>Pick a button to see what you get. The list follows Odoo’s own comparison page.</p></div><div class="bd">
+  <div class="key" id="key" role="group" aria-label="Choose which apps to show"><button data-f=""></button><button data-f="b"></button><button data-f="e"></button></div>
+  <p id="kt" aria-live="polite"></p>
   <div class="apps" id="al"></div>
 </div></div></section>
 
@@ -282,8 +288,16 @@ const rack=n=>`<svg class="art" viewBox="0 0 176 132" aria-hidden="true"><path d
 $('vt').innerHTML='<span></span>'+[18,19,20].map((v,i)=>`<span class="n0">${rack(oca.reduce((n,o)=>n+o[i+2],0))}Odoo ${v}<small>${oca.reduce((n,o)=>n+o[i+2],0)} of 16</small></span>`).join('')+oca.map(o=>`<a href="https://github.com/OCA/${o[1]}">${o[0]}</a>`+o.slice(2).map(v=>`<span class="c ${v?'y':'n'}">${v?parcel:gap}<span>${v?'Available':'Not yet'}</span></span>`).join('')).join('');
 
 const apps=[['Finance','Invoicing,Payments,Expenses','Full accounting,Payroll,Expense scanning,Documents,Spreadsheet,Sign,ESG'],['Sales','CRM,Sales,Point of sale','Subscriptions,Rental,Amazon connector'],['Websites','Website builder,Online shop,Blog,Forum,Live chat,eLearning',''],['Stock and factory','Inventory,Manufacturing,Purchase,Maintenance','Barcode,Shop floor and scheduling,Product design changes (PLM),Quality'],['Staff','Employees,Recruitment,Time off,Fleet','Referrals,Appraisals'],['Marketing','Email,SMS,Events,Surveys','Social media,Marketing automation'],['Services','Projects,Timesheets','Timesheet timer and approval,Helpdesk,Planning,Appointments'],['Office','Team chat,To-do,Calendar','Approvals,Phone calls,IoT devices,Knowledge,AI'],['General','Web browser on any device','Android and iOS app,Odoo support,Version upgrades,Hosting,Studio']];
-const li=(t,c)=>t?t.split(',').map(x=>`<li class="${c}${s.f&&s.f!==c?' dim':''}">${x}</li>`).join(''):'';
-function list(){$('al').innerHTML=apps.map(a=>`<div><b>${a[0]}</b><ul>${li(a[1],'b')}${li(a[2],'e')}</ul></div>`).join('');document.querySelectorAll('#key button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===s.f))}
+const count=k=>apps.reduce((n,a)=>n+(a[k]?a[k].split(',').length:0),0), nb=count(1), ne=count(2);
+const views={'':['All apps',nb+ne,`Yellow apps come with both editions. Green apps come only with Enterprise, which you pay for per user.`],
+ b:['In both editions',nb,`You get these ${nb} whichever edition you choose. On Community they have no licence fee.`],
+ e:['Only in Enterprise',ne,`Community does not include these ${ne}. You pay for Enterprise, or fill the gap with add-ons or custom work.`]};
+const row=(t,c,h)=>t&&(!s.f||s.f===c)?`<div class="r"><small>${h}</small><ul>${t.split(',').map(x=>`<li class="${c}">${x}</li>`).join('')}</ul></div>`:'';
+function list(){
+ $('al').innerHTML=apps.map(a=>[a[0],row(a[1],'b','Both editions')+row(a[2],'e','Enterprise only')]).filter(a=>a[1]).map(a=>`<div><b>${a[0]}</b><div>${a[1]}</div></div>`).join('');
+ document.querySelectorAll('#key button').forEach(b=>{const v=views[b.dataset.f];b.innerHTML=`<i class="${b.dataset.f}"></i><span>${v[0]}</span><strong>${v[1]}</strong>`;b.setAttribute('aria-pressed',b.dataset.f===s.f)});
+ $('kt').textContent=views[s.f][2];
+}
 $('key').addEventListener('click',e=>{const b=e.target.closest('button');if(b){s.f=b.dataset.f;list()}});
 
 $('dl').innerHTML=[['Module or add-on','An extra piece you install to give Odoo a new feature.'],['OCA','Odoo Community Association, a non-profit group that shares free add-ons.'],['Licence','Permission to use the software. Enterprise charges for it by user.'],['Server','The computer that runs Odoo, often rented from a hosting company.'],['Odoo Online','Odoo’s simplest hosting. It does not accept custom modules.'],['Odoo.sh','Odoo’s hosting for companies with custom modules.'],['Studio','A tool for changing screens and forms without code.'],['General ledger','The full record of every financial entry.'],['Bank matching','Pairing bank transactions with invoices and bills. Also called reconciliation.'],['Sales journal','The list in Odoo where sales invoices are recorded.'],['ZATCA and Fatoora','The Saudi tax authority, and its e-invoicing platform.'],['GOSI','Saudi social insurance, paid through payroll.'],['WPS','Wage Protection System. A file shows that salaries were paid.'],['Mudad and Qiwa','Saudi platforms for wages and for labour services.'],['End of service','Money owed to an employee when they leave.'],['Credit note','A document that corrects or cancels an invoice.']].map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
